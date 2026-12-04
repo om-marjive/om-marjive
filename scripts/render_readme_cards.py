@@ -234,7 +234,7 @@ def activity(data):
     h = 340
     monthly = data["monthly"][-12:]
     best = max(monthly[:-1] or monthly, key=lambda m: m["total"])
-    top = max(1, best["total"])
+    top = max(1, *(m["total"] for m in monthly))
     x0, x1, base, maxh, gap = 40, 600, 292, 140, 10
     bw = (x1 - x0 - gap * (len(monthly) - 1)) / len(monthly)
     bars = []
