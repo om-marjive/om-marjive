@@ -171,7 +171,7 @@ def hero():
   {''.join(portrait)}
 </g>
 """
-    write("hero.svg", svg(W, h, body, ["serif", "serif-i", "sans", "mono"],
+    write("hero-learning.svg", svg(W, h, body, ["serif", "serif-i", "sans", "mono"],
                           "Om Marjive. Learning Python & Rust. Exploring AI and open source."))
 
 
