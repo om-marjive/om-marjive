@@ -14,8 +14,6 @@ OUT = os.path.join(ROOT, "cards")
 FONTS = os.path.join(ROOT, "fonts")
 PORTRAIT = os.path.join(ROOT, "om-ascii.svg")
 
-USERNAME = os.environ.get("GH_PROFILE_USER", "om-marjive")
-
 # ---- brand tokens (Three Worlds: paper, ink, blue / red / yellow) -----------
 PAPER = "#f3f3f1"
 PAPER_DEEP = "#e2e2de"
@@ -24,8 +22,6 @@ INK_SOFT = "#3a3a3c"
 MUTED = "#6e6e73"
 RULE = "#dcdcd7"
 TECH = "#2f55ff"
-STUDIO = "#ef3b2d"
-LEARN = "#ffc81a"
 W = 880
 
 SERIF = "'Instrument Serif', Georgia, serif"
@@ -113,17 +109,6 @@ def d(s):
     return f'style="animation-delay:{s:.2f}s"'
 
 
-def wrap(text, n):
-    lines, line = [], ""
-    for word in text.split():
-        if line and len(line) + 1 + len(word) > n:
-            lines.append(line)
-            line = word
-        else:
-            line = f"{line} {word}".strip()
-    return lines + [line] if line else lines
-
-
 def text_lines(x, y, lines, lh, attrs):
     return "".join(
         f'<text x="{x}" y="{y + i * lh}" {attrs}>{escape(l)}</text>' for i, l in enumerate(lines)
@@ -175,61 +160,7 @@ def hero():
                           "Om Marjive. Learning Python & Rust. Exploring AI and open source."))
 
 
-# ---- 2 · world tiles ----------------------------------------------------------
-TILE_W, TILE_H = 880 / 3 - 8, 210
-
-
-def count_up(num, word, x, y, attrs, begin, dur=1.1, frames=18):
-    m = re.match(r"([\d.]+)(.*)", num)
-    val, suf = float(m.group(1)), m.group(2)
-    dec = len(m.group(1).split(".")[1]) if "." in m.group(1) else 0
-    tail = f' <tspan font-style="italic">{escape(word)}</tspan>'
-    if os.environ.get("STATIC"):
-        return f'<text x="{x}" y="{y}" {attrs}>{escape(num)}{tail}</text>'
-    out = []
-    for i in range(frames + 1):
-        e = 1 - (1 - i / frames) ** 3
-        txt = num if i == frames else f"{val * e:.{dec}f}{suf}"
-        on = begin + dur * i / frames
-        off = "" if i == frames else f'<set attributeName="opacity" to="0" begin="{begin + dur * (i + 1) / frames:.3f}s"/>'
-        out.append(f'<text x="{x}" y="{y}" {attrs} opacity="0">{escape(txt)}{tail}'
-                   f'<set attributeName="opacity" to="1" begin="{on:.3f}s"/>{off}</text>')
-    return "".join(out)
-
-
-def tile(name, label, color, on, num, word, blurb, delay, pos):
-    lines = wrap(blurb, 34)
-    blurb_svg = "".join(
-        f'<text class="r" {d(delay + 0.75 + i * 0.1)} x="24" y="{150 + i * 20}" font-family="{SANS}" '
-        f'font-size="14" fill="{on}" opacity=".92">{escape(l)}</text>'
-        for i, l in enumerate(lines)
-    )
-    body = f"""
-<defs>
-  <clipPath id="card"><rect width="{TILE_W}" height="{TILE_H}" rx="14"/></clipPath>
-  <clipPath id="slot"><rect x="0" y="62" width="{TILE_W}" height="62"/></clipPath>
-  <linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/>
-    <stop offset=".5" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-</defs>
-<g class="ti" {d(delay)}>
-  <g clip-path="url(#card)">
-    <rect width="{TILE_W}" height="{TILE_H}" fill="{color}"/>
-    <circle class="rg" {d(delay + 0.5)} cx="{TILE_W - 40}" cy="{TILE_H - 40}" r="60" fill="none" stroke="{on}" stroke-opacity=".5" stroke-width="2"/>
-    <rect class="sh" style="animation-delay:{delay + 1.4:.2f}s" x="0" y="-20" width="90" height="{TILE_H + 40}" fill="url(#gl)" transform="translate(-260 0)"/>
-  </g>
-  <text class="sl" {d(delay + 0.35)} x="24" y="38" font-family="{MONO}" font-size="12" letter-spacing="1.2" fill="{on}">{label}</text>
-  <g class="ai" {d(delay + 0.5)}><text class="n" style="animation-delay:{delay + 1.3:.2f}s" x="250" y="38" font-family="{MONO}" font-size="14" fill="{on}">&#8594;</text></g>
-  <g clip-path="url(#slot)"><g class="ro" {d(delay + 0.45)}>
-    {count_up(num, word, 22, 112, f'font-family="{SERIF}" font-size="44" fill="{on}"', delay + 0.45)}
-  </g></g>
-  {blurb_svg}
-</g>
-"""
-    write(f"{name}.svg", svg(TILE_W, TILE_H, body, ["serif", "serif-i", "sans", "mono"],
-                             f"{label}: {num} {word}. {blurb}", left=4 * pos, right=8 - 4 * pos))
-
-
-# ---- 3 · activity (monthly bars) ------------------------------------------------
+# ---- 2 · activity (monthly bars) ------------------------------------------------
 def activity(data):
     h = 340
     monthly = data["monthly"][-12:]
@@ -286,41 +217,51 @@ def activity(data):
                               f'{data["total_contributions"]:,} contributions in the last year, {cs}-day streak'))
 
 
-# ---- 4 · repo cards -----------------------------------------------------------
-REPO_W, REPO_H = 880 / 3 - 8, 176
-REPOS = [
-    ("ai-video-studio", "Local-first AI video studio with 2.5D pixel art, Mascot Screencasts, and Kokoro TTS.", "Python", TECH),
-    ("openbot-3d-chess", "Interactive 3D chess game built in Three.js with real-time board camera and AI.", "JavaScript", STUDIO),
-    ("openbot-uno", "Browser-based multiplayer UNO card game with smooth animations and custom rules.", "JavaScript", LEARN),
-]
-
-
-def repo_card(i, name, desc, lang, color, stars):
-    delay = 4.6 + i * 0.12
-    meta = f"{lang}  ·  ★ {stars}" if stars else f"{lang}  ·  local build"
+# ---- 3 · featured project -----------------------------------------------------
+def skillmallow():
+    # GitHub renders the SVG as an image, so the icon must be self-contained.
+    with open(os.path.join(ROOT, "assets", "skillmallow.png"), "rb") as src:
+        icon = base64.b64encode(src.read()).decode("ascii")
+    lines = ["Find, install and manage AI coding skills", "across four agents on macOS and Windows."]
     body = f"""
-<rect width="{REPO_W}" height="{REPO_H}" rx="14" fill="{PAPER}"/>
-<g class="r" {d(delay)}>
-  <rect x="24" y="30" width="8" height="8" rx="2" fill="{color}"/>
-  <text x="40" y="39" font-family="{SANS}" font-weight="600" font-size="18" fill="{INK}">{escape(name)}</text>
-  {text_lines(24, 72, wrap(desc, 34), 21, f'font-family="{SANS}" font-size="14" fill="{INK_SOFT}"')}
-  <text x="24" y="{REPO_H - 24}" font-family="{MONO}" font-size="12" fill="{MUTED}">{escape(meta)}</text>
+<defs>
+  <linearGradient id="paper" x1="0" y1="0" x2="1" y2=".45">
+    <stop stop-color="#f4efff"/><stop offset=".62" stop-color="#e8dcff"/><stop offset="1" stop-color="#d4bcff"/>
+  </linearGradient>
+  <path id="spark" d="M0 -19 Q2 -2 15 0 Q2 2 0 19 Q-2 2 -15 0 Q-2 -2 0 -19Z"/>
+</defs>
+<rect width="{W}" height="300" rx="14" fill="url(#paper)"/>
+<g fill="#2f1548">
+  <text x="40" y="43" font-family="{MONO}" font-size="14" letter-spacing="1.1">RUST / TAURI / REACT</text>
+  <text x="37" y="120" font-family="{SERIF}" font-size="77" letter-spacing="-1.5">Skill<tspan font-style="italic">Mallow</tspan></text>
+  {text_lines(40, 162, lines, 27, f'font-family="{SANS}" font-size="20"')}
+  <rect x="40" y="222" width="188" height="46" rx="23"/>
+  <text x="62" y="251" font-family="{SANS}" font-size="17" font-weight="600" fill="#fff">View on GitHub</text>
+  <path d="M193 251l12 -12m-11 0h11v11" stroke="#fff" stroke-width="2" fill="none"/>
+</g>
+<g fill="white">
+  <use href="#spark" transform="translate(550 95)"/>
+  <use href="#spark" transform="translate(531 120) scale(.48)"/>
+  <use href="#spark" transform="translate(822 214) scale(.82)"/>
+</g>
+<g transform="rotate(8 686 147)">
+  <image x="558" y="19" width="256" height="256" href="data:image/png;base64,{icon}"/>
 </g>
 """
-    write(f"repo-{name}.svg", svg(REPO_W, REPO_H, body, ["sans", "sans-b", "mono"], f"{name}: {desc}",
-                                  left=4 * i, right=8 - 4 * i))
+    write("repo-skillmallow.svg", svg(W, 300, body, ["serif", "serif-i", "mono", "sans", "sans-b"],
+                                     "SkillMallow. " + " ".join(lines), bottom=0))
 
 
 def section_title(text, italic, theme):
     fg = "#e6edf3" if theme == "dark" else INK
     body = (
-        f'<text class="r" {d(4.4)} x="2" y="46" font-family="{SERIF}" font-size="34" fill="{fg}">{escape(text)} '
+        f'<text class="r" {d(.2)} x="2" y="46" font-family="{SERIF}" font-size="34" fill="{fg}">{escape(text)} '
         f'<tspan font-style="italic">{escape(italic)}</tspan></text>'
     )
     write(f"title-coding-{theme}.svg", svg(W, 64, body, ["serif", "serif-i"], f"{text} {italic}", bottom=0))
 
 
-# ---- 5 · blue contribution graph -----------------------------------------------
+# ---- 4 · blue contribution graph -----------------------------------------------
 BLUE = [PAPER_DEEP, "#c8d3ff", "#94a8ff", "#6280ff", TECH, "#1a3be0"]
 
 
@@ -378,32 +319,12 @@ def heatmap(data):
                              f'Contribution graph: {data["total_contributions"]:,} contributions in the last year'))
 
 
-def repo_stars():
-    stars = {}
-    try:
-        import requests
-        for name, *_ in REPOS:
-            r = requests.get(f"https://api.github.com/repos/{USERNAME}/{name}", timeout=10)
-            if r.ok:
-                stars[name] = r.json().get("stargazers_count", 0)
-    except Exception as e:
-        print(f"stars unavailable: {e}")
-    return stars
-
-
 if __name__ == "__main__":
-    data = json.load(open(DATA))
+    with open(DATA) as src:
+        data = json.load(src)
     hero()
-    tile("build", "BUILD", TECH, "#ffffff", "3", "projects",
-         "Local AI video studio, 3D WebGL chess, and multiplayer UNO built locally.", 3.1, 0)
-    tile("brand", "CRAFT", STUDIO, "#ffffff", "9", "skills",
-         "Animation, Kokoro voice, and earshot SFX wired for 9:16 & 16:9 reels.", 3.35, 1)
-    tile("learn", "SHIP", LEARN, INK, "100%", "local",
-         "Agents, Three.js scenes, and TTS running straight on Apple Silicon.", 3.6, 2)
     activity(data)
-    stars = repo_stars()
-    for i, (name, desc, lang, color) in enumerate(REPOS):
-        repo_card(i, name, desc, lang, color, stars.get(name, 0))
-    section_title("What I'm", "coding", "dark")
-    section_title("What I'm", "coding", "light")
+    for theme in ("dark", "light"):
+        section_title("What I'm", "coding", theme)
+    skillmallow()
     heatmap(data)
